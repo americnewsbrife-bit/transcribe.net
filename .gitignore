@@ -1,0 +1,31 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Secrets
+.env
+.env.*
+config.local.*
+
+# User data / temp
+*.log
+logs/
+uploads/
+output/
+temp/
+*.wav
+*.mp3
+*.m4a
+*.mp4
+*.txt
+*.srt
+*.vtt
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+!requirements.txt

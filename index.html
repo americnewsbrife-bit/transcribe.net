@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transcriber</title>
+<script>(function(){var r=document.documentElement,t="light";try{t=localStorage.getItem("tr_theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}r.setAttribute("data-theme",t)})();</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sans:"Plus Jakarta Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --serif:"Instrument Serif",Georgia,"Times New Roman",serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;
+  --radius:14px;
+  color-scheme:light;
+  --ink:#f2f3fa; --panel:#ffffff; --raised:#eceefa; --line:#dde0f0;
+  --text:#14162b; --muted:#666c8c;
+  --signal:#4f46e5; --signal-ink:#ffffff; --signal-hover:#4338ca;
+  --time:#a15f08; --time-dim:#b9a06a; --ok:#13875a; --bad:#d6334b;
+  --field:#f7f8fd; --hover:#f6f7fd; --chip:#eceefa; --chip-hover:#e0e3f6;
+  --drop-over:#eef0ff; --dash:#bfc5e2; --placeholder:#9aa0bd;
+  --sw:#c6cae2; --sw-knob:#ffffff;
+  --err-bg:#fdecef; --err-line:#f1b4bf; --err-text:#8f1d31;
+  --mark:#ffe8a3; --mark-text:#14162b; --done-line:#b9e0cf; --foot:#8a90ae;
+  --glow1:rgba(79,70,229,.11); --glow2:rgba(161,95,8,.06);
+  --shadow:0 1px 2px rgba(20,22,43,.05),0 18px 40px -18px rgba(44,48,120,.20);
+  --btn-shadow:0 10px 22px -10px rgba(79,70,229,.55);
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --ink:#090a13; --panel:#11131f; --raised:#1a1d2f; --line:#252944;
+  --text:#eef0fa; --muted:#8e95b5;
+  --signal:#8f9bff; --signal-ink:#0d0f2e; --signal-hover:#a9b3ff;
+  --time:#f5c978; --time-dim:#8d7a4f; --ok:#6fd6a4; --bad:#ff7d8d;
+  --field:#0a0b14; --hover:#161929; --chip:#1a1d2f; --chip-hover:#262a45;
+  --drop-over:#12162b; --dash:#343a5a; --placeholder:#575d7a;
+  --sw:#2a3050; --sw-knob:#cfd4ea;
+  --err-bg:#2a1520; --err-line:#5a2a3a; --err-text:#ffc2cb;
+  --mark:#4a4220; --mark-text:#ffffff; --done-line:#2b4d44; --foot:#5d6485;
+  --glow1:rgba(143,155,255,.14); --glow2:rgba(245,201,120,.06);
+  --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 24px 48px -24px rgba(0,0,0,.7);
+  --btn-shadow:0 10px 24px -10px rgba(143,155,255,.45);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{min-height:100vh;transition:background .25s,color .25s;background:
+  radial-gradient(900px 480px at 88% -10%, var(--glow1), transparent 60%),
+  radial-gradient(700px 420px at -10% 8%, var(--glow2), transparent 60%),
+  var(--ink);}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 20px 80px}
+
+/* header */
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:40px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:19px;letter-spacing:-.02em}
+.logo rect{fill:var(--raised);stroke:var(--line)}
+.logo path{stroke:var(--signal)}
+.hright{display:flex;align-items:center;gap:10px}
+.pill{font-family:var(--mono);font-size:12px;color:var(--muted);border:1px solid var(--line);background:var(--panel);padding:6px 11px;border-radius:999px}
+.pill b{color:var(--text);font-weight:500}
+.iconbtn{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;color:var(--text);transition:border-color .15s,background .15s}
+.iconbtn:hover{border-color:var(--signal)}
+.iconbtn svg{width:18px;height:18px}
+.iconbtn .sun{display:none}
+:root[data-theme="dark"] .iconbtn .sun{display:block}
+:root[data-theme="dark"] .iconbtn .moon{display:none}
+
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(38px,6.4vw,66px);line-height:1.02;letter-spacing:-.02em;margin:0 0 14px;max-width:17ch}
+.lede{color:var(--muted);margin:0 0 30px;font-size:17px;max-width:58ch;line-height:1.6}
+
+/* console */
+.console{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow)}
+.tabs{display:inline-flex;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin-bottom:16px}
+.tab{border:0;background:transparent;color:var(--muted);padding:8px 18px;border-radius:9px;font-weight:600;font-size:14px;transition:background .15s,color .15s}
+.tab[aria-selected="true"]{background:var(--panel);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.src-row{display:flex;gap:10px}
+.input{flex:1;min-width:0;background:var(--field);border:1px solid var(--line);border-radius:var(--radius);padding:15px 16px;font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s}
+.input:focus{border-color:var(--signal);box-shadow:0 0 0 4px color-mix(in srgb,var(--signal) 18%,transparent)}
+.input::placeholder{color:var(--placeholder)}
+.btn{border:1px solid var(--line);background:var(--panel);padding:0 16px;border-radius:var(--radius);font-weight:600;font-size:14px;white-space:nowrap;transition:border-color .15s,background .15s}
+.btn:hover{border-color:var(--signal)}
+.btn.primary{background:var(--signal);color:var(--signal-ink);border-color:transparent;font-weight:700;padding:0 30px;height:50px;font-size:16px;box-shadow:var(--btn-shadow);transition:background .15s,transform .1s}
+.btn.primary:hover{background:var(--signal-hover)}
+.btn.primary:active{transform:translateY(1px)}
+.btn.primary:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+.btn.small{height:36px;padding:0 13px;border-radius:10px}
+.btn.danger{color:var(--bad)}
+.drop{border:1.5px dashed var(--dash);border-radius:var(--radius);padding:32px 16px;text-align:center;color:var(--muted);background:var(--field);transition:border-color .15s,background .15s;cursor:pointer}
+.drop.over{border-color:var(--signal);background:var(--drop-over)}
+.drop strong{display:block;color:var(--text);font-weight:600;font-size:16px;margin-bottom:4px;word-break:break-all}
+.hidden{display:none !important}
+
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:18px 0}
+.field label{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-bottom:7px}
+.select{width:100%;background-color:var(--field);border:1px solid var(--line);border-radius:11px;padding:11px 12px;outline:none;appearance:none;font-size:14.5px;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1.5l5 5 5-5' fill='none' stroke='%238c93b0' stroke-width='1.6' stroke-linecap='round'/></svg>");
+  background-repeat:no-repeat;background-position:right 12px center;transition:border-color .15s}
+.select:focus{border-color:var(--signal)}
+.toggles{display:flex;flex-wrap:wrap;gap:12px 24px;margin-bottom:20px}
+.tg{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;cursor:pointer;user-select:none}
+.tg input{position:absolute;opacity:0}
+.sw{width:38px;height:22px;border-radius:999px;background:var(--sw);position:relative;transition:background .15s;flex:none}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--sw-knob);transition:transform .18s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.tg input:checked + .sw{background:var(--signal)}
+.tg input:checked + .sw::after{transform:translateX(16px);background:var(--signal-ink)}
+.tg input:focus-visible + .sw{outline:2px solid var(--signal);outline-offset:2px}
+.actions{display:flex;gap:10px;align-items:center}
+.note{color:var(--muted);font-size:13px}
+
+/* live panel */
+.live{margin-top:22px;border:1px solid var(--line);border-radius:22px;background:var(--panel);padding:22px;box-shadow:var(--shadow)}
+.stages{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.stage{font-size:13px;font-weight:500;padding:6px 13px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.stage.on{border-color:var(--signal);color:var(--text)}
+.stage.done{color:var(--ok);border-color:var(--done-line)}
+.counter{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.counter .big{font-family:var(--mono);font-size:clamp(34px,7vw,64px);font-weight:500;color:var(--time);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.counter .of{font-family:var(--mono);color:var(--muted);font-size:15px}
+.bar{height:6px;background:var(--raised);border-radius:999px;overflow:hidden;margin:14px 0 10px}
+.bar i{display:block;height:100%;width:0;background:var(--signal);border-radius:999px;transition:width .25s ease}
+.bar.indet i{width:35%;animation:slide 1.1s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+.msg{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:14px;flex-wrap:wrap}
+.err{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--err-bg);border:1px solid var(--err-line);color:var(--err-text);font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+
+/* result */
+.result{margin-top:22px}
+.rhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.title{font-size:19px;font-weight:700;letter-spacing:-.01em;max-width:60ch;word-break:break-word}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.bar2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;position:sticky;top:0;background:linear-gradient(var(--ink) 80%,transparent);padding:10px 0;z-index:5}
+.bar2 .input{padding:8px 12px;font-size:14px;border-radius:10px;max-width:260px;flex:1 1 160px}
+.sp{flex:1}
+.list{border:1px solid var(--line);border-radius:22px;background:var(--panel);overflow:hidden;box-shadow:var(--shadow)}
+.row{display:grid;grid-template-columns:minmax(150px,200px) 1fr;gap:16px;padding:13px 18px;border-top:1px solid var(--line);transition:background .12s}
+.row:first-child{border-top:0}
+.row:hover{background:var(--hover)}
+.tc{border:0;background:transparent;text-align:left;padding:2px 0;font-family:var(--mono);font-size:13px;color:var(--time);display:flex;flex-direction:column;gap:2px;height:fit-content;font-variant-numeric:tabular-nums}
+.tc .to{color:var(--time-dim)}
+.tc:hover{filter:brightness(1.15)}
+.txt{line-height:1.65;font-size:16px;white-space:pre-wrap;word-break:break-word}
+.words{display:none;flex-wrap:wrap;gap:6px 4px}
+.list.show-words .row.hasw .txt{display:none}
+.list.show-words .row.hasw .words{display:flex}
+.w{display:inline-flex;flex-direction:column;align-items:flex-start;padding:3px 8px;border-radius:8px;background:var(--chip);cursor:pointer;transition:background .12s}
+.w:hover{background:var(--chip-hover)}
+.w small{font-family:var(--mono);font-size:10px;color:var(--time);line-height:1.2;font-variant-numeric:tabular-nums}
+.w span{font-size:15px;line-height:1.35}
+mark{background:var(--mark);color:var(--mark-text);border-radius:3px}
+.empty{padding:40px 16px;text-align:center;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--ink);padding:10px 18px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:all .2s;z-index:50}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+footer{margin-top:40px;color:var(--foot);font-size:13px;text-align:center}
+@media (max-width:640px){
+  .row{grid-template-columns:1fr;gap:6px}
+  .tc{flex-direction:row;gap:8px}
+  .src-row{flex-direction:column}
+  .btn.primary{width:100%}
+  .pill{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <svg class="logo" width="32" height="32" viewBox="0 0 30 30" fill="none" aria-hidden="true"><rect x="1" y="1" width="28" height="28" rx="8" stroke-width="1"/><path d="M7 15h2m3-5v10m3-8v6m3-9v12m3-8h2" stroke-width="2" stroke-linecap="round"/></svg>
+      Transcriber
+    </div>
+    <div class="hright">
+      <span class="pill" id="pillDevice">engine <b>…</b></span>
+      <button class="iconbtn" id="themeBtn" type="button" aria-label="Switch between light and night mode" title="Light / Night">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4l1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <h1>Paste a link. Get every word with its timecode.</h1>
+  <p class="lede">YouTube, Instagram, Facebook or a file from your computer. Only the audio is fetched, never the video, and timings go down to the millisecond.</p>
+
+  <section class="console" aria-label="Transcribe">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tabUrl" aria-selected="true">Link</button>
+      <button class="tab" role="tab" id="tabFile" aria-selected="false">File</button>
+    </div>
+
+    <div id="paneUrl" class="src-row">
+      <input class="input" id="url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://youtube.com/watch?v=…  or  instagram.com/reel/…  or  facebook.com/…">
+      <button class="btn" id="pasteBtn" type="button">Paste</button>
+    </div>
+
+    <div id="paneFile" class="hidden">
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a video or audio file">
+        <strong id="dropTitle">Drop a video or audio file here</strong>
+        <span id="dropSub">or click to browse</span>
+      </div>
+      <input class="input" id="pathInput" type="text" autocomplete="off" spellcheck="false" style="margin-top:10px;width:100%;font-size:14px;padding:11px 14px" placeholder="Faster for big files: paste the file path here, e.g. C:\\Users\\you\\Videos\\clip.mp4 (no upload needed)">
+      <input type="file" id="fileInput" class="hidden" accept="video/*,audio/*,.mkv,.mov,.webm,.m4a,.mp3,.wav,.mp4,.flv,.avi,.ogg,.opus,.aac">
+    </div>
+
+    <div class="opts">
+      <div class="field">
+        <label for="model">Model</label>
+        <select class="select" id="model">
+          <option value="tiny">Tiny: fastest, rough</option>
+          <option value="base">Base: fast</option>
+          <option value="small" selected>Small: balanced</option>
+          <option value="medium">Medium: accurate, slower</option>
+          <option value="large-v3-turbo">Large v3 turbo: best (needs GPU)</option>
+          <option value="distil-small.en">English only: very fast</option>
+          <option value="distil-medium.en">English only: fast and accurate</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="language">Language</label>
+        <select class="select" id="language">
+          <option value="auto" selected>Auto detect</option>
+          <option value="hi">Hindi (Devanagari)</option>
+          <option value="hi-latin">Hindi in English letters (Hinglish)</option>
+          <option value="en">English</option>
+          <option value="gu">Gujarati</option>
+          <option value="mr">Marathi</option>
+          <option value="bn">Bengali</option>
+          <option value="ta">Tamil</option>
+          <option value="te">Telugu</option>
+          <option value="ur">Urdu</option>
+          <option value="pa">Punjabi</option>
+          <option value="es">Spanish</option>
+          <option value="fr">French</option>
+          <option value="de">German</option>
+          <option value="pt">Portuguese</option>
+          <option value="ar">Arabic</option>
+          <option value="ja">Japanese</option>
+          <option value="ko">Korean</option>
+          <option value="zh">Chinese</option>
+          <option value="ru">Russian</option>
+        </select>
+      </div>
+      <div class="field" id="cookiesField">
+        <label for="cookies">Browser cookies (Instagram / Facebook login)</label>
+        <select class="select" id="cookies">
+          <option value="none" selected>None: public links</option>
+          <option value="chrome">Chrome</option>
+          <option value="edge">Edge</option>
+          <option value="firefox">Firefox</option>
+          <option value="brave">Brave</option>
+          <option value="file">cookies.txt next to app.py</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="toggles">
+      <label class="tg"><input type="checkbox" id="words"><span class="sw"></span>Word-level timings (slower)</label>
+      <label class="tg"><input type="checkbox" id="captions" checked><span class="sw"></span>Use YouTube captions if available (instant)</label>
+      <label class="tg"><input type="checkbox" id="turbo" checked><span class="sw"></span>Turbo mode (faster)</label>
+      <label class="tg"><input type="checkbox" id="accurate"><span class="sw"></span>Accurate mode (slower)</label>
+      <label class="tg"><input type="checkbox" id="vad" checked><span class="sw"></span>Skip silence</label>
+    </div>
+
+    <div class="actions">
+      <button class="btn primary" id="go" type="button">Transcribe</button>
+      <button class="btn danger hidden" id="cancel" type="button">Cancel</button>
+      <span class="note" id="hint"></span>
+    </div>
+  </section>
+
+  <section class="live hidden" id="live" aria-live="polite">
+    <div class="stages" id="stages">
+      <span class="stage" data-s="fetch" id="stFetch">Fetch audio</span>
+      <span class="stage" data-s="model">Load model</span>
+      <span class="stage" data-s="transcribe">Transcribe</span>
+    </div>
+    <div class="counter">
+      <span class="big" id="clock">00:00:00.000</span>
+      <span class="of" id="clockOf"></span>
+    </div>
+    <div class="bar indet" id="bar"><i id="barFill"></i></div>
+    <div class="msg"><span id="liveMsg">Starting…</span><span id="liveTime"></span></div>
+    <div class="err hidden" id="err"></div>
+  </section>
+
+  <section class="result hidden" id="result">
+    <div class="rhead">
+      <div>
+        <div class="title" id="rTitle"></div>
+        <div class="stats" id="stats"></div>
+      </div>
+    </div>
+    <div class="bar2">
+      <input class="input" id="search" type="search" placeholder="Search in transcript" autocomplete="off">
+      <label class="tg hidden" id="wordViewWrap"><input type="checkbox" id="wordView"><span class="sw"></span>Show word timings</label>
+      <span class="sp"></span>
+      <button class="btn small" id="copyTimed">Copy with time</button>
+      <button class="btn small" id="copyPlain">Copy text</button>
+      <button class="btn small" data-dl="txt">TXT</button>
+      <button class="btn small" data-dl="srt">SRT</button>
+      <button class="btn small" data-dl="vtt">VTT</button>
+      <button class="btn small" data-dl="json">JSON</button>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <footer id="foot">Runs entirely on your computer.</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const els = {
+    tabUrl:$("tabUrl"), tabFile:$("tabFile"), paneUrl:$("paneUrl"), paneFile:$("paneFile"),
+    url:$("url"), pathInput:$("pathInput"), paste:$("pasteBtn"), drop:$("drop"), fileInput:$("fileInput"), dropTitle:$("dropTitle"), dropSub:$("dropSub"),
+    model:$("model"), language:$("language"), cookies:$("cookies"), cookiesField:$("cookiesField"),
+    words:$("words"), accurate:$("accurate"), vad:$("vad"), captions:$("captions"), turbo:$("turbo"),
+    go:$("go"), cancel:$("cancel"), hint:$("hint"),
+    live:$("live"), stFetch:$("stFetch"), clock:$("clock"), clockOf:$("clockOf"), bar:$("bar"), barFill:$("barFill"),
+    liveMsg:$("liveMsg"), liveTime:$("liveTime"), err:$("err"),
+    result:$("result"), rTitle:$("rTitle"), stats:$("stats"), search:$("search"), list:$("list"),
+    wordView:$("wordView"), wordViewWrap:$("wordViewWrap"),
+    pill:$("pillDevice"), foot:$("foot"), toast:$("toast")
+  };
+
+  let mode = "url", chosenFile = null, jobId = null, segs = [], meta = {title:"", duration:0, language:"", lang_prob:0, elapsed:0};
+  let running = false, pollTimer = null, failCount = 0, hasWords = false, firstSeg = null;
+
+  /* ---------- theme ---------- */
+  $("themeBtn").onclick = () => {
+    const r = document.documentElement;
+    const next = r.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    r.setAttribute("data-theme", next);
+    try { localStorage.setItem("tr_theme", next); } catch(e){}
+  };
+
+  /* ---------- settings memory ---------- */
+  const KEYS = ["model","language","cookies"];
+  try {
+    KEYS.forEach(k => { const v = localStorage.getItem("tr_"+k); if (v) els[k].value = v; });
+    ["words","accurate","vad","captions","turbo"].forEach(k => { const v = localStorage.getItem("tr_"+k); if (v !== null) els[k].checked = v === "1"; });
+  } catch(e){}
+  function saveSettings(){
+    try {
+      KEYS.forEach(k => localStorage.setItem("tr_"+k, els[k].value));
+      ["words","accurate","vad","captions","turbo"].forEach(k => localStorage.setItem("tr_"+k, els[k].checked ? "1":"0"));
+    } catch(e){}
+  }
+
+  /* ---------- helpers ---------- */
+  const pad = (n, l=2) => String(n).padStart(l, "0");
+  function parts(t){
+    const ms = Math.max(0, Math.round((t||0)*1000));
+    return {h:Math.floor(ms/3600000), m:Math.floor(ms%3600000/60000), s:Math.floor(ms%60000/1000), x:ms%1000};
+  }
+  function fmt(t, sep="."){ const p = parts(t); return `${pad(p.h)}:${pad(p.m)}:${pad(p.s)}${sep}${pad(p.x,3)}`; }
+  function fmtEta(s){ s = Math.round(s); if (s < 60) return s + "s"; const m = Math.floor(s/60); if (m < 60) return m + " min " + (s%60) + "s"; return Math.floor(m/60) + "h " + (m%60) + "min"; }
+  function fmtC(t){ const p = parts(t); return p.h ? `${p.h}:${pad(p.m)}:${pad(p.s)}.${pad(p.x,3)}` : `${pad(p.m)}:${pad(p.s)}.${pad(p.x,3)}`; }
+  function el(tag, cls, text){ const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+  let toastT;
+  function toast(msg){ els.toast.textContent = msg; els.toast.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(()=>els.toast.classList.remove("show"), 1800); }
+  async function copy(text){
+    try { await navigator.clipboard.writeText(text); }
+    catch(e){ const ta = el("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+    toast("Copied");
+  }
+  function baseName(){
+    let b = (meta.title || "transcript").replace(/https?:\/\//,"").replace(/[^\w\u0900-\u097F-]+/g,"_").replace(/^_+|_+$/g,"").slice(0,60);
+    return b || "transcript";
+  }
+
+  /* ---------- tabs / inputs ---------- */
+  function setMode(m){
+    mode = m;
+    els.tabUrl.setAttribute("aria-selected", m==="url");
+    els.tabFile.setAttribute("aria-selected", m==="file");
+    els.paneUrl.classList.toggle("hidden", m!=="url");
+    els.paneFile.classList.toggle("hidden", m!=="file");
+    els.cookiesField.classList.toggle("hidden", m!=="url");
+  }
+  els.tabUrl.onclick = () => setMode("url");
+  els.tabFile.onclick = () => setMode("file");
+  els.url.addEventListener("keydown", e => { if (e.key === "Enter") start(); });
+  els.paste.onclick = async () => {
+    try { const t = await navigator.clipboard.readText(); if (t) { els.url.value = t.trim(); els.url.focus(); } }
+    catch(e){ toast("Press Ctrl+V in the box"); els.url.focus(); }
+  };
+  function setFile(f){
+    if (!f) return;
+    chosenFile = f;
+    els.dropTitle.textContent = f.name;
+    els.dropSub.textContent = (f.size/1048576).toFixed(1) + " MB, click to change";
+  }
+  els.drop.onclick = () => els.fileInput.click();
+  els.drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); els.fileInput.click(); } });
+  els.fileInput.onchange = () => setFile(els.fileInput.files[0]);
+  ["dragenter","dragover"].forEach(ev => els.drop.addEventListener(ev, e => { e.preventDefault(); els.drop.classList.add("over"); }));
+  ["dragleave","drop"].forEach(ev => els.drop.addEventListener(ev, e => { e.preventDefault(); els.drop.classList.remove("over"); }));
+  els.drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) setFile(f); });
+  window.addEventListener("dragover", e => e.preventDefault());
+  window.addEventListener("drop", e => e.preventDefault());
+
+  /* ---------- run ---------- */
+  function setStage(which){
+    const order = ["fetch","model","transcribe"];
+    document.querySelectorAll(".stage").forEach(n => {
+      const i = order.indexOf(n.dataset.s), c = order.indexOf(which);
+      n.classList.toggle("on", i === c);
+      n.classList.toggle("done", c > -1 && i < c || which === "done");
+    });
+  }
+  function setBar(frac){
+    if (frac === null){ els.bar.classList.add("indet"); els.barFill.style.width = ""; }
+    else { els.bar.classList.remove("indet"); els.barFill.style.width = Math.round(Math.min(1, Math.max(0, frac))*1000)/10 + "%"; }
+  }
+  function showError(msg){
+    els.err.textContent = msg; els.err.classList.remove("hidden");
+  }
+  function setRunning(r){
+    running = r;
+    els.go.disabled = r;
+    els.cancel.classList.toggle("hidden", !r);
+  }
+
+  function start(){
+    if (running) return;
+    const fd = new FormData();
+    if (mode === "url"){
+      const u = els.url.value.trim();
+      if (!u) { toast("Paste a link first"); els.url.focus(); return; }
+      fd.append("url", u);
+      els.stFetch.textContent = "Fetch audio";
+    } else {
+      const pth = els.pathInput.value.trim();
+      if (pth) { fd.append("path", pth); }
+      else {
+        if (!chosenFile) { toast("Choose a file or paste its path"); return; }
+        fd.append("file", chosenFile, chosenFile.name);
+      }
+      els.stFetch.textContent = "Read file";
+    }
+    saveSettings();
+    fd.append("model", els.model.value);
+    fd.append("language", els.language.value);
+    fd.append("cookies", els.cookies.value);
+    fd.append("words", els.words.checked ? "1":"0");
+    fd.append("accurate", els.accurate.checked ? "1":"0");
+    fd.append("vad", els.vad.checked ? "1":"0");
+    fd.append("captions", els.captions.checked ? "1":"0");
+    fd.append("turbo", els.turbo.checked ? "1":"0");
+
+    segs = []; hasWords = false; failCount = 0;
+    firstSeg = null;
+    meta = {source:"", engine:"", title: mode==="file" ? (els.pathInput.value.trim() ? els.pathInput.value.trim().split(/[\\/]/).pop().replace(/["']/g,"") : chosenFile.name) : els.url.value.trim(), duration:0, language:"", lang_prob:0, elapsed:0};
+    els.list.innerHTML = ""; els.search.value = "";
+    els.result.classList.add("hidden");
+    els.err.classList.add("hidden");
+    els.live.classList.remove("hidden");
+    els.clock.textContent = "00:00:00.000"; els.clockOf.textContent = "";
+    els.liveMsg.textContent = mode === "file" ? "Reading file…" : "Contacting the site…";
+    els.liveTime.textContent = "";
+    setStage("fetch"); setBar(null); setRunning(true);
+    els.live.scrollIntoView({behavior:"smooth", block:"nearest"});
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/transcribe");
+    xhr.upload.onprogress = e => {
+      if (mode === "file" && e.lengthComputable){ setBar(e.loaded / e.total); els.liveMsg.textContent = "Reading file " + Math.round(e.loaded/e.total*100) + "%"; }
+    };
+    xhr.onerror = () => { showError("Cannot reach the local server. Is app.py still running?"); setRunning(false); };
+    xhr.onload = () => {
+      let j = {};
+      try { j = JSON.parse(xhr.responseText); } catch(e){}
+      if (xhr.status !== 200 || !j.job_id){ showError(j.error || "Could not start the job."); setRunning(false); return; }
+      jobId = j.job_id;
+      poll();
+    };
+    xhr.send(fd);
+  }
+
+  async function poll(){
+    clearTimeout(pollTimer);
+    if (!jobId) return;
+    let j;
+    try {
+      const r = await fetch(`/api/jobs/${jobId}?since=${segs.length}`);
+      j = await r.json();
+      if (!r.ok) throw new Error(j.error || "poll failed");
+      failCount = 0;
+    } catch(e){
+      if (++failCount >= 6){ showError("Lost connection to the local server."); setRunning(false); return; }
+      pollTimer = setTimeout(poll, 1000); return;
+    }
+
+    meta.title = j.title || meta.title;
+    meta.duration = j.duration || 0;
+    meta.language = j.language || "";
+    meta.lang_prob = j.lang_prob || 0;
+    meta.elapsed = j.elapsed || 0;
+    meta.source = j.source || "";
+    meta.engine = j.engine || "";
+
+    if (j.segments && j.segments.length){
+      const frag = document.createDocumentFragment();
+      j.segments.forEach(s => { segs.push(s); frag.appendChild(rowFor(s, segs.length-1)); if (s.w) hasWords = true; });
+      els.list.appendChild(frag);
+      els.result.classList.remove("hidden");
+      els.rTitle.textContent = meta.title;
+      els.wordViewWrap.classList.toggle("hidden", !hasWords);
+      applyFilter();
+    }
+
+    els.liveTime.textContent = "elapsed " + Math.round(meta.elapsed) + "s" + (j.device ? "  ·  " + j.device : "");
+    els.liveMsg.textContent = j.message || "";
+
+    if (j.status === "queued") { setStage("fetch"); setBar(null); }
+    else if (j.status === "downloading") { setStage("fetch"); setBar(j.dl > 0 ? j.dl : null); }
+    else if (j.status === "loading_model") { setStage("model"); setBar(null); }
+    else if (j.status === "transcribing") {
+      setStage("transcribe");
+      setBar(meta.duration ? j.progress : null);
+      const last = segs.length ? segs[segs.length-1].e : 0;
+      els.clock.textContent = fmt(last);
+      els.clockOf.textContent = meta.duration ? "of " + fmt(meta.duration) : "";
+      if (segs.length){
+        const now = performance.now();
+        if (!firstSeg) firstSeg = {t: now, pos: segs[0].e};
+        const secs = (now - firstSeg.t) / 1000;
+        const speed = secs > 3 ? (last - firstSeg.pos) / secs : 0;
+        if (speed > 0 && meta.duration){
+          const left = Math.max(0, (meta.duration - last) / speed);
+          els.liveMsg.textContent = `Transcribing · ${speed.toFixed(1)}x realtime · about ${fmtEta(left)} left`;
+        }
+      }
+    }
+
+    if (j.status === "done"){
+      setStage("done"); setBar(1);
+      const last = segs.length ? segs[segs.length-1].e : 0;
+      els.clock.textContent = fmt(meta.duration || last);
+      finish(true); return;
+    }
+    if (j.status === "error"){ showError(j.error || "Something went wrong."); finish(false); return; }
+    if (j.status === "cancelled"){ els.liveMsg.textContent = "Cancelled"; finish(false); return; }
+    pollTimer = setTimeout(poll, 600);
+  }
+
+  function finish(ok){
+    setRunning(false);
+    renderStats(ok);
+    if (ok && !segs.length){
+      els.result.classList.remove("hidden");
+      els.list.innerHTML = '<div class="empty">No speech was found in this video.</div>';
+    }
+    if (ok) els.result.scrollIntoView({behavior:"smooth", block:"start"});
+  }
+
+  els.go.onclick = start;
+  els.cancel.onclick = async () => {
+    if (!jobId) return;
+    els.liveMsg.textContent = "Cancelling…";
+    try { await fetch(`/api/jobs/${jobId}/cancel`, {method:"POST"}); } catch(e){}
+  };
+
+  /* ---------- rendering ---------- */
+  function rowFor(s, i){
+    const row = el("div","row"); row.dataset.i = i;
+    const tc = el("button","tc"); tc.type = "button"; tc.title = "Copy this line";
+    tc.appendChild(el("span","", fmt(s.s)));
+    tc.appendChild(el("span","to", fmt(s.e)));
+    tc.onclick = () => copy(`[${fmt(s.s)} --> ${fmt(s.e)}] ${s.t}`);
+    const txt = el("div","txt", s.t);
+    row.appendChild(tc); row.appendChild(txt);
+    if (s.w && s.w.length){
+      row.classList.add("hasw");
+      const wl = el("div","words");
+      s.w.forEach(w => {
+        const c = el("span","w"); c.title = `${fmt(w.s)} --> ${fmt(w.e)}  (click to copy)`;
+        c.appendChild(el("small","", fmtC(w.s)));
+        c.appendChild(el("span","", w.w));
+        c.onclick = () => copy(`[${fmt(w.s)} --> ${fmt(w.e)}] ${w.w}`);
+        wl.appendChild(c);
+      });
+      row.appendChild(wl);
+    }
+    return row;
+  }
+
+  function renderStats(ok){
+    els.stats.innerHTML = "";
+    const add = (k, v) => { const p = el("span","pill"); p.append(k + " "); p.appendChild(el("b","", v)); els.stats.appendChild(p); };
+    if (meta.duration) add("length", fmtC(meta.duration));
+    if (meta.language) add("language", meta.language + (meta.lang_prob ? " " + Math.round(meta.lang_prob*100) + "%" : ""));
+    add("segments", String(segs.length));
+    if (meta.source) add("source", meta.source);
+    else if (meta.engine) add("mode", meta.engine);
+    if (hasWords) add("words", String(segs.reduce((a,s)=>a+(s.w?s.w.length:0),0)));
+    if (ok && meta.elapsed){
+      add("took", meta.elapsed.toFixed(1) + "s");
+      if (meta.duration) add("speed", (meta.duration/meta.elapsed).toFixed(1) + "x realtime");
+    }
+  }
+
+  function applyFilter(){
+    const q = els.search.value.trim().toLowerCase();
+    const rows = els.list.children;
+    for (const r of rows){
+      if (!r.dataset || r.dataset.i === undefined) continue;
+      const s = segs[+r.dataset.i];
+      r.classList.toggle("hidden", !!q && !(s && s.t.toLowerCase().includes(q)));
+    }
+  }
+  els.search.addEventListener("input", applyFilter);
+  els.wordView.onchange = () => els.list.classList.toggle("show-words", els.wordView.checked);
+
+  /* ---------- export ---------- */
+  const build = {
+    txt: () => segs.map(s => `[${fmt(s.s)} --> ${fmt(s.e)}] ${s.t}`).join("\n"),
+    plain: () => segs.map(s => s.t).join("\n"),
+    srt: () => segs.map((s,i) => `${i+1}\n${fmt(s.s,",")} --> ${fmt(s.e,",")}\n${s.t}\n`).join("\n"),
+    vtt: () => "WEBVTT\n\n" + segs.map(s => `${fmt(s.s)} --> ${fmt(s.e)}\n${s.t}\n`).join("\n"),
+    json: () => JSON.stringify({
+      title: meta.title, language: meta.language, duration: meta.duration,
+      segments: segs.map(s => {
+        const o = {start:s.s, end:s.e, start_tc:fmt(s.s), end_tc:fmt(s.e), text:s.t};
+        if (s.w) o.words = s.w.map(w => ({start:w.s, end:w.e, start_tc:fmt(w.s), end_tc:fmt(w.e), word:w.w}));
+        return o;
+      })
+    }, null, 2)
+  };
+  function download(kind){
+    if (!segs.length){ toast("Nothing to export yet"); return; }
+    const type = kind === "json" ? "application/json" : "text/plain";
+    const body = kind === "txt" ? build.txt() : build[kind]();
+    const blob = new Blob(["\ufeff" + body], {type: type + ";charset=utf-8"});
+    const a = el("a"); a.href = URL.createObjectURL(blob); a.download = `${baseName()}.${kind}`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+  }
+  document.querySelectorAll("[data-dl]").forEach(b => b.onclick = () => download(b.dataset.dl));
+  $("copyTimed").onclick = () => segs.length ? copy(build.txt()) : toast("Nothing to copy yet");
+  $("copyPlain").onclick = () => segs.length ? copy(build.plain()) : toast("Nothing to copy yet");
+
+  /* ---------- keep-alive (lets the launcher close the server after you close the window) ---------- */
+  const ping = () => fetch("/api/ping").catch(() => {});
+  ping(); setInterval(ping, 5000);
+
+  /* ---------- engine info ---------- */
+  fetch("/api/health").then(r => r.json()).then(h => {
+    els.pill.innerHTML = "";
+    els.pill.append("engine ");
+    els.pill.appendChild(el("b","", h.device === "cuda" ? "GPU" : "CPU"));
+    els.foot.textContent = "Runs entirely on your computer. yt-dlp " + (h.yt_dlp || "") + (h.cookies_txt ? "  ·  cookies.txt found" : "");
+  }).catch(()=>{});
+})();
+</script>
+</body>
+</html>
